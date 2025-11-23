@@ -1,0 +1,32 @@
+name: Sync from Lovable Repo
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # Every 5 minutes
+  workflow_dispatch:        # Allow manual runs
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout target repo (ai-story-builder)
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        token: ${{ secrets.SYNC_TOKEN }}
+
+    - name: Add Lovable repo as remote
+      run: |
+        git remote add lovable https://github.com/afarabee/lovestory-builder-546c4067.git
+        git fetch lovable
+
+    - name: Merge changes from Lovable main branch
+      run: |
+        git merge lovable/main --allow-unrelated-histories -X theirs || true
+
+    - name: Push updates to ai-story-builder
+      run: |
+        git push origin main
+      env:
+        GITHUB_TOKEN: ${{ secrets.SYNC_TOKEN }}
